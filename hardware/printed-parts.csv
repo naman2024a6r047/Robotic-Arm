@@ -1,0 +1,19 @@
+Reference STL basename,Quantity,X (mm),Y (mm),Z (mm),Function
+01_base_pedestal,1,146.3,153.8,72.0,Base cylinder
+02_stabilizer_leg,5,102.8,30.0,29.6,Locking foot
+03_turntable_top,1,128.0,128.0,7.8,Rotating deck
+04_base_bottom_plate,1,140.2,147.0,28.0,Bottom cover
+05_esp32_clamp_bar,1,10.0,48.0,21.3,Board clamp
+06_shoulder_upright,1,88.0,88.0,92.0,Shoulder fork
+07_shoulder_servo_cover,1,54.2,84.6,5.0,Servo cover
+08a_bicep_servo_side,1,46.0,172.0,32.3,Driven half
+08b_bicep_passive_side,1,46.0,172.0,31.6,Passive half
+09_forearm_housing,1,44.0,44.0,104.0,Elbow and roll bay
+10_wrist_coupler,1,44.0,44.0,60.5,Pitch bay
+11_gripper_palm,1,67.5,58.0,48.0,Gripper deck
+12_gripper_palm_cap,1,25.4,61.0,4.0,Top plate
+13_gripper_jaw_left,1,39.0,41.9,10.8,Left jaw
+14_gripper_jaw_right,1,39.0,41.9,10.8,Right jaw
+15_gripper_gear_arm_left,1,56.4,22.3,5.0,Driven gear
+16_gripper_gear_arm_right,1,56.2,22.3,5.0,Mirrored gear
+17_gripper_parallel_link,2,47.0,9.0,5.0,Outer link

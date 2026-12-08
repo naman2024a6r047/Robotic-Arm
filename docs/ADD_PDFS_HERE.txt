@@ -1,0 +1,1 @@
+Add the three separately supplied PDF manuals to this folder using their original filenames.
