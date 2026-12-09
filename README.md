@@ -1,221 +1,246 @@
-# ESP32 Robotic Arm
-
-A 3D-printed articulated robotic arm with six servo channels, a 30-pin ESP32 DevKit and a wired dual-joystick controller. The arm has five positioning/orientation joints and a geared two-finger gripper. The firmware uses the ESP32's native LEDC PWM peripheral, so no external servo-control library is required.
-
-<p align="center">
-  <img src="assets/photos/complete-system.jpg" alt="Assembled robotic arm and dual-joystick controller" width="460">
-</p>
-
-**Project status:** Working physical prototype, as reported by the builder. The firmware in this repository is the confirmed working sketch (Stable V1), unchanged from that version. Mechanical travel, payload and electrical capacity still require validation before use on another build.
-
-## Contents
-
-- [Features](#features)
-- [Hardware](#hardware)
-- [3D printing and assembly](#3d-printing-and-assembly)
-- [Wiring](#wiring)
-- [Firmware installation](#firmware-installation)
-- [Controls](#controls)
-- [Calibration](#calibration)
-- [Documentation and cost](#documentation-and-cost)
-- [Project gallery](#project-gallery)
-- [Troubleshooting](#troubleshooting)
-- [Repository structure](#repository-structure)
-- [Credits and licensing](#credits-and-licensing)
-
-## Features
-
-- Six independently commanded servo outputs at 50 Hz.
-- Two joystick modes controlling base, shoulder, elbow, wrist roll and wrist pitch.
-- Dedicated gripper button in both modes; open/close and incremental serial control.
-- Proportional joystick speed, center calibration, 300-count dead zone and button debouncing.
-- Per-axis re-centering after mode changes, smooth target ramping and sequential startup.
-- Preconfigured home pose, per-joint PWM limits, home/stop commands and serial diagnostics.
-
-## Hardware
-
-| Component | Quantity | Purpose |
-|---|---:|---|
-| ESP32 DevKit (30-pin) | 1 | Main controller |
-| MG995 positional servo | 3 | Base, shoulder, elbow |
-| SG90S / MG90S-class positional micro servo | 3 | Wrist roll, wrist pitch, claw |
-| 5-pin analog joystick module | 2 | Manual control |
-| Regulated 5 V servo supply | 1 | Size for combined peak current; 10 A headroom suggested |
-| Rated power distribution, fuse, jumper/servo extension wires | As required | Power and signal connections |
-| USB data cable | 1 | Upload and ESP32 power |
-| 3D-printed PLA kit | 23 reference pieces | Structure and gripper |
-| Printed controller enclosure | 1 set | Joystick mounting |
-| M2/M3/M4 screws, nuts, servo horns, cable ties | As required | Assembly and cable management |
-
-The original design specifies SG90S micro servos; the prototype photo appears to show an MG90S at the gripper. Check actual model labels, voltage ratings and current requirements before purchasing. The reference design lists a horizontal reach of 344.1 mm, upright height of 494.1 mm and a 75 g payload target; these are not measured performance claims for this prototype. Standard positional servos and wiring do not support unrestricted 360° rotation.
-
-## 3D printing and assembly
-
-The reference design uses 18 STL files for 23 printed pieces, plus a separate controller enclosure. See the [parts manifest](hardware/printed-parts.csv) and [STL folder instructions](hardware/stl/README.md). **Actual STL/CAD/G-code files are not included**, because they were not supplied.
-
-Suggested starting settings: FDM, PLA, 0.4 mm nozzle, 0.20 mm layers, four walls, 30–40% infill (consider more at load-bearing joints), and a bed of at least 180 × 180 mm. Use the filament manufacturer's temperature profile and inspect the slicer preview. These are recommendations, not recorded production settings.
-
-1. Print the mechanical parts and controller enclosure; inspect holes, gear teeth and structural layers.
-2. Fit nuts, assemble the pedestal and turntable, and install the base servo.
-3. Assemble shoulder, upper arm and elbow; route wiring without pinching it.
-4. Fit the wrist roll and pitch mechanisms, then assemble the geared claw.
-5. Secure the joysticks and ESP32; add slack at rotating joints and strain relief at connectors.
-6. Connect power and signals as below; test each joint slowly before operating the full arm.
-
-For a new build, align unloaded servo horns to a known reference before assembly. For the already-calibrated prototype, do not reset the horns to 90°. See the [technical build manual](docs/Robotic_Arm_Technical_Documentation.pdf) for the complete procedure and assembly illustrations.
-
-## Wiring
-
-### Servo signals
-
-| Servo | ESP32 GPIO | Power | Ground |
-|---|---:|---|---|
-| Base | 13 | External 5 V | Common GND |
-| Shoulder | 14 | External 5 V | Common GND |
-| Elbow / forearm | 27 | External 5 V | Common GND |
-| Wrist roll | 26 | External 5 V | Common GND |
-| Wrist pitch | 25 | External 5 V | Common GND |
-| Claw | 33 | External 5 V | Common GND |
-
-### Joystick connections
-
-| Module pin | Joystick 1 | Joystick 2 |
-|---|---|---|
-| VCC | ESP32 3V3 | ESP32 3V3 |
-| GND | ESP32 GND | ESP32 GND |
-| VRx | GPIO 34 | GPIO 36 (VP) |
-| VRy | GPIO 35 | GPIO 39 (VN) |
-| SW | GPIO 32 | GPIO 23 |
-
+<div align="center">
+ESP32 Robotic Arm
+A 3D-printed, six-servo robotic manipulator with a dual-joystick controller
+![ESP32](https://img.shields.io/badge/Controller-ESP32-2563eb?logo=espressif&logoColor=white)
+![Arduino](https://img.shields.io/badge/Arduino-Core_3.x-00979D?logo=arduino&logoColor=white)
+![C++](https://img.shields.io/badge/Firmware-C%2B%2B-00599C?logo=cplusplus&logoColor=white)
+![3D Printing](https://img.shields.io/badge/Manufacturing-FDM%20%2F%20PLA-orange)
+![Servos](https://img.shields.io/badge/Actuators-6-blueviolet)
+![Status](https://img.shields.io/badge/Status-Working%20Prototype-success)
+![Firmware](https://img.shields.io/badge/Firmware-Stable%20V1-informational)
+<img src="assets/photos/complete-system.jpg" alt="Completed robotic arm with wired dual-joystick controller" width="520">
+3D Printing Files · Arduino Firmware · Build Manual · Controls · Costing
+</div>
+---
+Overview
+This project demonstrates the integration of additive manufacturing, mechanical assembly, embedded programming and human-operated motion control. An ESP32 drives five positioning/orientation joints and a geared two-finger gripper through six independent 50 Hz PWM outputs. Two analog joysticks provide proportional movement in two selectable modes.
+The repository brings together the mechanical print files, electronics configuration, working firmware, build documentation and photographs of the physical prototype. Stable V1 is the sketch successfully operated by the builder; its calibration is specific to this assembly.
+Contents
+Features
+System architecture
+Hardware requirements
+3D printing and assembly
+Electrical connections
+Firmware setup
+Operating controls
+Servo calibration
+Documentation and budget
+Project gallery
+Troubleshooting and safety
+Repository structure
+Roadmap
+Credits and licensing
+Features
+Six independently controlled positional servos: base, shoulder, elbow, wrist roll, wrist pitch and claw.
+Two joystick modes with variable-speed manual movement and a dedicated claw button.
+Automatic joystick center calibration, 300-count dead zone and debounced buttons.
+Per-axis re-centering after mode changes to reduce unintended movement.
+Separate current and target PWM values, per-joint speed limits and smooth command ramping.
+Sequential servo initialization and a predefined startup pose.
+Serial commands for home, stop, claw positioning and diagnostic readings.
+Native ESP32 LEDC PWM; no additional servo-control library required.
+System architecture
 ```mermaid
 flowchart LR
-    USB[USB / computer] --> ESP[ESP32 DevKit]
-    ESP -->|3.3 V and GND| J1[Joystick 1]
-    ESP -->|3.3 V and GND| J2[Joystick 2]
-    J1 -->|X / Y / SW| ESP
-    J2 -->|X / Y / SW| ESP
-    ESP -->|Six independent PWM signals| S[Six servos]
-    PSU[Regulated 5 V supply] -->|Fused rated power distribution| S
-    PSU ---|Common ground| ESP
+    J1[Joystick 1] -->|X, Y, switch| ESP[ESP32 DevKit]
+    J2[Joystick 2] -->|X, Y, switch| ESP
+    PC[USB / Serial Monitor] <-->|Commands and diagnostics| ESP
+    ESP --> CTRL[Mode selection and target ramping]
+    CTRL -->|50 Hz PWM| B[Base]
+    CTRL -->|50 Hz PWM| S[Shoulder]
+    CTRL -->|50 Hz PWM| E[Elbow]
+    CTRL -->|50 Hz PWM| WR[Wrist roll]
+    CTRL -->|50 Hz PWM| WP[Wrist pitch]
+    CTRL -->|50 Hz PWM| G[Claw]
 ```
+Parameter	Configuration
+Controller	30-pin ESP32 DevKit
+Firmware	Arduino C++, ESP32 core 3.x (builder used 3.3.7)
+Actuation	Five arm joints + one gripper actuator
+Input	Two analog joysticks with push buttons
+PWM	50 Hz, 16-bit LEDC
+Serial interface	115200 baud
+Manufacturing	FDM 3D printing, PLA
+Reference design reach	344.1 mm horizontal; 494.1 mm upright height
+Reference payload target	75 g; not independently measured on this prototype
+Hardware requirements
+Component	Qty.	Purpose
+ESP32 DevKit (30-pin)	1	Main controller
+MG995 positional servo	3	Base, shoulder, elbow
+SG90S / MG90S-class positional micro servo	3	Wrist and gripper mechanisms
+Five-pin analog joystick	2	Manual control
+Regulated 5 V servo supply	1	Size for combined peak demand; 10 A suggested as a design allowance
+USB data cable	1	Programming and ESP32 power
+Printed arm components	23 reference pieces	Structural parts and gripper
+Controller enclosure	1 set	Joystick mounting
+Fasteners, servo horns, wire extensions, rated distribution and fuse	As required	Mechanical and electrical assembly
+Check the actual servo labels and voltage/current specifications before purchasing. The reference design specifies SG90S micro servos; the prototype gripper photo appears to show an MG90S.
+3D printing and assembly
+Download the models
+Browse the STL files and consult the printed-parts catalogue for part quantities. The reference arm design uses 18 distinct STL models to produce 23 components, with a separate joystick enclosure. Check the uploaded file list against the catalogue before printing; editable CAD, G-code and enclosure models are not assumed to be included.
+<img src="assets/photos/printed-parts.jpg" alt="Original photograph of printed robotic arm parts" width="430">
+Recommended slicer settings
+Setting	Starting value
+Filament	PLA
+Nozzle	0.4 mm
+Layer height	0.20 mm
+Walls	4
+Infill	30–40%; increase locally if appropriate for loaded parts
+Bed size	At least 180 × 180 mm, subject to model orientation
+Temperature	Use filament manufacturer's profile
+Supports	As required by part geometry and slicer preview
+These are suggested settings, not measured production parameters. Inspect fits, gear teeth, holes and structural layers before assembly.
+Assembly sequence
+Print and inspect the parts; remove supports and clean mating surfaces.
+Assemble the pedestal and rotating platform, then install the base servo.
+Install the shoulder, upper arm and elbow/forearm mechanisms.
+Assemble wrist roll, wrist pitch and the geared gripper.
+Mount the joystick modules and ESP32 in the controller arrangement.
+Route servo wiring with adequate slack at every moving joint and secure connections.
+Complete wiring, support the arm, then calibrate and test one joint at a time.
+For a new build, align unloaded horns to known references before assembly. Do not reset the already-calibrated prototype horns to 90°. See the Technical Build Manual for illustrated instructions.
+Electrical connections
+Servo signal pins
+Joint	ESP32 GPIO
+Base rotation	13
+Shoulder	14
+Elbow / forearm	27
+Wrist roll	26
+Wrist pitch	25
+Claw	33
+Connect servo positive leads to the regulated external 5 V distribution and negative leads to its ground. Connect that ground to ESP32 GND. Each servo signal has its own GPIO.
+Joystick connections
+Pin	Joystick 1	Joystick 2
+VCC	3V3	3V3
+GND	GND	GND
+VRx	GPIO 34	GPIO 36 (VP)
+VRy	GPIO 35	GPIO 39 (VN)
+SW	GPIO 32	GPIO 23
+```mermaid
+flowchart LR
+    USB[USB power] --> ESP[ESP32]
+    ESP -->|3.3 V and GND| J[Two joysticks]
+    J -->|Analog inputs and switches| ESP
+    ESP -->|Six separate PWM signals| M[Six servos]
+    PSU[Regulated 5 V supply] -->|Fused power distribution| M
+    PSU ---|Shared ground| ESP
+```
+> [!WARNING]
+> Do not power the six servos from the ESP32 or a small solderless breadboard. Never connect a 9 V adapter directly to the servos. Power joysticks from 3.3 V to protect ESP32 analog inputs. Leave external +5 V disconnected from VIN while USB powers the board unless its power-path design explicitly supports simultaneous sources. Use appropriate wire sizes, connectors and overcurrent protection.
+Firmware setup
+Clone the repository:
+```bash
+git clone https://github.com/naman2024a6r047/Robotic-Arm.git
+cd Robotic-Arm
+```
+Alternatively, use GitHub's Code → Download ZIP option.
+Install Arduino IDE.
+Install esp32 by Espressif Systems in Boards Manager (core 3.x).
+Open RoboticArm_Stable_V1.ino.
+Select ESP32 Dev Module and the correct COM port.
+Disconnect servo power, support the arm and upload the sketch.
+Keep both joysticks centered at initialization. With the arm supported and the workspace clear, supply servo power and check the startup position.
+Open Serial Monitor at 115200 baud and confirm the `READY` message.
+The sketch directly commands its configured home pulses at startup. If the arm is away from home, it may move suddenly. Do not operate with an initialization failure.
+Operating controls
+<img src="assets/photos/dual-joystick-controller.jpg" alt="Physical dual joystick controller" width="380">
+Input	Mode 1 — Arm	Mode 2 — Wrist
+Joystick 1 X	Base rotation	Wrist roll
+Joystick 1 Y	Shoulder	Wrist pitch
+Joystick 2 X	Wrist roll	Unassigned
+Joystick 2 Y	Elbow / forearm	Elbow / forearm
+Joystick 1 button	Switch mode	Switch mode
+Joystick 2 button	Toggle claw	Toggle claw
+Mode 1 is selected at startup. After switching modes, return the joystick axes to center before moving again. Small deflections produce slower commands; larger deflections produce faster commands. Releasing the joystick holds the commanded target. Physical directions depend on mounting and axis polarity.
+Serial commands
+Command	Action
+`O`	Open claw
+`C`	Close claw
+`+`	Increase claw pulse by 50 µs (toward closed)
+`-`	Decrease claw pulse by 50 µs (toward open)
+`H`	Move targets toward home
+`X`	Stop current commanded ramp; re-center sticks before resuming
+`P`	Display PWM positions, targets, ADC readings and buttons
+`X` is not a physical emergency stop. Home motion is not collision-aware and may be overridden by joystick movement after re-centering.
+Servo calibration
+These values match Stable V1, with PWM widths in microseconds and speeds in microseconds per second.
+Joint	Minimum (µs)	Home (µs)	Maximum (µs)	Speed (µs/s)
+Base	600	1406	2400	600
+Shoulder	1050	1667	1950	450
+Elbow	800	1333	2200	500
+Wrist roll	600	1750	2400	800
+Wrist pitch	800	1667	2200	700
+Claw	500	1100	1100	700
+```cpp
+const int HOME_US[6] = {1406, 1667, 1333, 1750, 1667, 1100};
+const int CLAW_OPEN = 500;
+const int CLAW_CLOSED = 1100;
+```
+The claw endpoints were established on the builder's prototype. Other values are programmed limits, not independently verified mechanical endpoints. Standard three-wire servos do not report shaft position to the ESP32. Calibrate a new build before using wide ranges; do not assume 360° rotation or measured angle feedback.
+To adapt the sketch, back up Stable V1, adjust `MIN_US`, `MAX_US`, `HOME_US`, `SPEED` and `JOY_DIR` as required, and keep claw endpoints consistent with the limits and home position.
+Documentation and budget
+Resource	Description
+Technical Build Manual	Printing, parts, assembly, wiring and full firmware
+Controls Manual	Joystick diagrams, claw controls and diagnostics
+Costing Report	Component price references and printing estimates
+Printed-parts catalogue	Reference part quantities
+STL directory	Mechanical print models
 
-**Power safety:** Power the ESP32 by USB and the servos from a separate regulated 5 V supply. Connect the supply negative to ESP32 GND. Do not connect external +5 V to VIN while USB is connected unless the board's power-path design explicitly supports it. Do not power servos from ESP32 3V3 or route their combined current through a small solderless breadboard. Do not connect a 9 V adapter directly to the servos. Joystick analog outputs must remain within the ESP32's 3.3 V input range. Use suitable wire sizes, connectors and overcurrent protection.
-
-## Firmware installation
-
-1. Install [Arduino IDE](https://www.arduino.cc/en/software).
-2. In Boards Manager, install **esp32 by Espressif Systems**, Arduino-ESP32 core 3.x (the builder used 3.3.7).
-3. Open [`firmware/RoboticArm_Stable_V1/RoboticArm_Stable_V1.ino`](firmware/RoboticArm_Stable_V1/RoboticArm_Stable_V1.ino).
-4. Select **ESP32 Dev Module** and the appropriate serial port.
-5. Verify and upload with servo power disconnected and the arm physically supported.
-6. Keep both joysticks centered during startup calibration. Connect the servo supply with the workspace clear and the arm supported. The program commands its saved home values directly during initialization, so restarting with the arm away from home can cause sudden movement.
-7. Open Serial Monitor at **115200 baud** and check for the `READY` message. If PWM initialization fails, disconnect servo power and investigate before continuing.
-
-No `ESP32Servo` or `Preferences` dependency is needed. The sketch is an exact copy of the builder-confirmed working version, not a newly tested firmware release.
-
-## Controls
-
-| Input | Mode 1 — Arm | Mode 2 — Wrist |
-|---|---|---|
-| Joystick 1 X (left/right) | Base rotation | Wrist roll |
-| Joystick 1 Y (up/down) | Shoulder | Wrist pitch |
-| Joystick 2 X (left/right) | Wrist roll | Unassigned |
-| Joystick 2 Y (up/down) | Elbow / forearm | Elbow / forearm |
-| Joystick 1 push button | Switch mode | Switch mode |
-| Joystick 2 push button | Toggle claw | Toggle claw |
-
-Mode 1 is selected at boot. Center the joystick axes after switching modes before moving them again. Small deflection produces slower motion; full deflection gives the configured maximum speed. The arm holds its commanded target when the sticks are released. Actual direction depends on joystick orientation and servo mounting.
-
-### Serial commands (115200 baud)
-
-| Command | Function |
-|---|---|
-| `O` | Open claw |
-| `C` | Close claw |
-| `+` | Increase claw pulse by 50 µs (toward closed) |
-| `-` | Decrease claw pulse by 50 µs (toward open) |
-| `H` | Command all servos toward home |
-| `X` | Stop the current commanded ramp; re-center sticks before resuming |
-| `P` | Print current/target PWM values, joystick readings and button states |
-
-`X` is a software stop, not an emergency power disconnect. `H` is not collision-aware; joystick movement after re-centering may modify the home targets. Keep the workspace clear.
-
-## Calibration
-
-| Joint | Minimum (µs) | Home (µs) | Maximum (µs) | Command speed (µs/s) |
-|---|---:|---:|---:|---:|
-| Base | 600 | 1406 | 2400 | 600 |
-| Shoulder | 1050 | 1667 | 1950 | 450 |
-| Elbow | 800 | 1333 | 2200 | 500 |
-| Wrist roll | 600 | 1750 | 2400 | 800 |
-| Wrist pitch | 800 | 1667 | 2200 | 700 |
-| Claw | 500 | 1100 | 1100 | 700 |
-
-The claw opens at 500 µs and closes at 1100 µs on this prototype. All values are commanded pulse widths, not actual joint-angle measurements. The three-wire servos provide no independent shaft feedback. The wide limits in the working sketch are not certified mechanical endpoints; check each joint and its cable clearance, and narrow limits immediately if binding, buzzing or overheating occurs. Do not assume these limits are safe on another build.
-
-Adjust `MIN_US`, `MAX_US`, `HOME_US`, `SPEED` and `JOY_DIR` in the sketch as needed. Keep home values within the chosen limits. When changing claw endpoints, keep `CLAW_OPEN`, `CLAW_CLOSED`, home and limits consistent. Back up the working sketch first.
-
-## Documentation and cost
-
-| Document | Contents |
-|---|---|
-| [Technical Build Manual](docs/Robotic_Arm_Technical_Documentation.pdf) | 16 pages: printing, parts, assembly, wiring, firmware and troubleshooting |
-| [Controls Manual](docs/Robotic_Arm_Controls_Manual.pdf) | 4 pages: joystick modes, gripper, commands and operation |
-| [Costing Report](docs/Robotic_Arm_Costing_Report.pdf) | 3 pages: component price references, printing assumptions and project budget |
-
-The costing report estimates ₹5,228 for purchased components and ₹935 for in-house printing, for a total of **₹6,163** (₹6,779 including 10% contingency). These are December 2026 estimates based on tracked Amazon India pricing and assumed print consumption, not verified invoices or live checkout prices.
-
-## Project gallery
-
-Original prototype photographs (resized and stripped of embedded metadata for repository use):
-
-| Upright arm | Extended arm |
-|---|---|
-| <img src="assets/photos/upright-arm.jpg" alt="Upright arm" width="300"> | <img src="assets/photos/extended-arm.jpg" alt="Arm extended horizontally" width="300"> |
-| **Gripper closed / near closed** | **Gripper open** |
-| <img src="assets/photos/gripper-closed.jpg" alt="Gripper near closed" width="300"> | <img src="assets/photos/gripper-open.jpg" alt="Open gripper" width="300"> |
-| **Controller** | **Printed parts** |
-| <img src="assets/photos/dual-joystick-controller.jpg" alt="Dual joystick controller" width="300"> | <img src="assets/photos/printed-parts.jpg" alt="Printed mechanical components" width="300"> |
-
-Additional views are in [`assets/photos/`](assets/photos/).
-
-## Troubleshooting
-
-| Symptom | Checks |
-|---|---|
-| Claw not responding | Confirm GPIO 33, power/ground and `O`/`C` commands; check `P` and the calibrated pulse endpoints. |
-| Joint has limited travel | Inspect programmed PWM limits and mechanical clearance. Do not force the shaft or blindly widen the limits. |
-| Servo buzzes or stalls | Stop the movement; disconnect power if needed; inspect binding, load, endpoint and supply capacity. |
-| Joystick does not respond | Verify 3.3 V, GND, axis connections, selected mode and center readings via `P`. |
-| ESP32 resets or servos twitch | Check supply voltage under load, common ground, power wiring and connectors. |
-| Unexpected startup movement | Verify the physical pose and recorded home pulses; support the arm before powering up. |
-
-## Repository structure
-
+Expense	Estimated INR
+Purchased components and accessories	₹5,228
+In-house 3D printing	₹935
+Estimated total	₹6,163
+Total with 10% contingency	₹6,779
+These are December 2026 estimates based on tracked Amazon India listings and assumed printing consumption, not invoices or live checkout prices.
+Project gallery
+Original photographs of the physical prototype.
+Upright configuration	Extended configuration
+<img src="assets/photos/upright-arm.jpg" alt="Upright robotic arm" width="310">	<img src="assets/photos/extended-arm.jpg" alt="Extended robotic arm" width="310">
+Gripper near closed	Gripper open
+<img src="assets/photos/gripper-closed.jpg" alt="Near closed claw" width="310">	<img src="assets/photos/gripper-open.jpg" alt="Open claw" width="310">
+More views: Prototype photographs.
+Troubleshooting and safety
+Symptom	Checks
+Claw does not respond	Check GPIO 33, external supply, shared GND, `O` / `C` and `P` readings.
+Restricted joint travel	Check PWM limits and physical clearance; do not force the joint.
+Servo buzzes or overheats	Stop, disconnect power if necessary, and inspect binding, load and endpoints.
+Joystick does not respond	Check 3.3 V, wiring, selected mode and center readings; re-center the stick.
+ESP32 resets or servos twitch	Check voltage under load, current capacity and ground connections.
+Sudden startup movement	Verify home calibration and support the arm before supplying power.
+Keep hands clear of the gripper and moving joints. Secure the base, support the arm when power is removed, and provide an accessible physical servo-power disconnect. A working prototype is not a safety-certified machine.
+Repository structure
 ```text
-ESP32-Robotic-Arm/
+Robotic-Arm/
 ├── README.md
-├── .gitignore
-├── firmware/
-│   └── RoboticArm_Stable_V1/
-│       └── RoboticArm_Stable_V1.ino
+├── assets/
+│   └── photos/                   # Prototype photographs
 ├── docs/
 │   ├── Robotic_Arm_Technical_Documentation.pdf
 │   ├── Robotic_Arm_Controls_Manual.pdf
 │   └── Robotic_Arm_Costing_Report.pdf
-├── hardware/
-│   ├── printed-parts.csv
-│   └── stl/
-│       └── README.md
-└── assets/
-    └── photos/
-        └── Original prototype photographs (.jpg)
+├── firmware/
+│   └── RoboticArm_Stable_V1/
+│       └── RoboticArm_Stable_V1.ino
+└── hardware/
+    ├── printed-parts.csv
+    └── stl/                      # 3D printing files
 ```
-
-## Credits and licensing
-
-- Prototype photographs, working firmware and build details: project builder.
-- Mechanical reference: the supplied six-page `Robotic_Arm_Assembly_Guide.pdf`; original author and distribution license were not supplied. The technical manual includes selected diagrams from that reference, and some illustrative AI-assisted image edits.
-- PWM API reference: [Espressif Arduino-ESP32 LEDC documentation](https://docs.espressif.com/projects/arduino-esp32/en/latest/api/ledc.html).
-
-No repository-wide license has been assigned. Confirm permission to publish the original design, reproduced assembly diagrams and any third-party CAD/STL assets before making the repository public. Add appropriate attribution and a license for material you have the rights to distribute. Until then, use a private repository. The source assembly guide is not redistributed separately in this package.
+Roadmap
+[x] Mechanical prototype and dual-joystick controller
+[x] Working six-servo firmware and claw calibration
+[x] Technical, controls and costing documents
+[x] STL upload (reported by the builder)
+[ ] Demonstration video
+[ ] Measured joint travel and payload validation
+[ ] Teach-and-replay using commanded positions
+[ ] Wireless control interface
+[ ] Improved startup interlocks and physical emergency stop
+Credits and licensing
+Project builder: Naman — GitHub, responsible for this prototype's fabrication, integration, calibration and project documentation.
+Mechanical reference: The supplied `Robotic_Arm_Assembly_Guide.pdf`. The original designer and redistribution terms have not yet been identified. Some build manual illustrations are derived from that reference or AI-assisted image edits. See Espressif LEDC documentation for the PWM API.
+No repository-wide license is currently declared. Public access does not itself grant reuse or redistribution rights. Confirm the original design attribution and permission for the STL files and reproduced diagrams; remove or restrict any material that cannot be distributed. Add suitable license notices only where the relevant rights are established.
+---
+<div align="center">
+Designed to learn. Built to move.
+If this project is useful to you, consider starring the repository.
+</div>
